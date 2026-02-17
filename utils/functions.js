@@ -1,4 +1,4 @@
-import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
+import { randomBytes, createCipheriv, createDecipheriv } from "crypto";
 import detect from "detect-file-type";
 
 export function getIpFromHeaders(headers = {}) {

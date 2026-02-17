@@ -2,6 +2,7 @@ import { Elysia, file } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { join, isAbsolute } from "node:path";
 import { existsSync } from "node:fs";
+import { randomBytes } from "crypto";
 
 import { Database } from "./utils/db.js";
 import { checkToken, decryptFile, encryptFile, generateRandomFileId, getFileType, getIpFromHeaders } from "./utils/functions.js";
