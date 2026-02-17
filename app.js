@@ -8,8 +8,6 @@ import { Database } from "./utils/db.js";
 import { checkToken, generateRandomId, getFileType, getIpFromHeaders, log } from "./utils/functions.js";
 import { RegexCheck } from "./utils/security.js";
 
-const TEMP_DIRECTORY = join(__dirname, "data", "temp");
-
 const TOKEN = process.env.TOKEN;
 
 const STORAGE_DIRECTORY = process.env.STORAGE_DIRECTORY ? (isAbsolute(process.env.STORAGE_DIRECTORY) ? process.env.STORAGE_DIRECTORY : join(process.cwd(), process.env.STORAGE_DIRECTORY)) : null;
@@ -92,7 +90,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
             const ip = getIpFromHeaders(headers) || server?.requestIP(request)?.address || "unknown";
 
             let fileId = `${generateRandomId(5)}.tmp`;
-            const tempPath = join(TEMP_DIRECTORY, fileId);
+            const tempPath = join(STORAGE_DIRECTORY, "temp", fileId);
             let fullPath;
 
             try {
@@ -107,9 +105,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
                     fileId = `${generateRandomId(5)}.${ext}`;
                 fullPath = join(STORAGE_DIRECTORY, fileId);
 
-                await Bun.write(fullPath, Bun.file(tempPath));
-                await Bun.file(tempPath).delete();
-
+                await rename(tempPath, fullPath);
                 Database.addFile(fileId, name, ip, expiration);
 
                 log.info(`New file "${fileId}" uploaded by ${ip} for ${expiration} hour(s)!`);
