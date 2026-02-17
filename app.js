@@ -9,6 +9,8 @@ import { checkToken, decryptFile, encryptFile, generateRandomId, getFileType, ge
 import { RegexCheck } from "./utils/security.js";
 import { tmpdir } from "node:os";
 
+const TEMP_DIRECTORY = tmpdir() || join(__dirname, Database, temp);
+
 const TOKEN = process.env.TOKEN;
 
 const STORAGE_DIRECTORY = process.env.STORAGE_DIRECTORY ? (isAbsolute(process.env.STORAGE_DIRECTORY) ? process.env.STORAGE_DIRECTORY : join(process.cwd(), process.env.STORAGE_DIRECTORY)) : null;
@@ -50,7 +52,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
 
         const fileInfo = Database.getFileInfo(fileId);
         
-        const tempPath = join(tmpdir(), fileId);
+        const tempPath = join(TEMP_DIRECTORY, fileId);
         const fullPath = join(STORAGE_DIRECTORY, fileId);
 
         try {
@@ -108,7 +110,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
         const ip = getIpFromHeaders(headers) || server?.requestIP(request)?.address || "unknown";
 
         let fileId = `${generateRandomId(5)}.tmp`;
-        const tempPath = join(tmpdir(), fileId);
+        const tempPath = join(TEMP_DIRECTORY, fileId);
         let fullPath;
 
         try {
