@@ -156,7 +156,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
         }
     })
 
-    .listen(Number(process.env.PORT) || 9832, ({ hostname, port }) =>
+    .listen({ port: Number(process.env.PORT) || 9832, idleTimeout: 60 }, ({ hostname, port }) =>
         console.log(`Server running on http://${hostname}:${port}/`)
     );
 
