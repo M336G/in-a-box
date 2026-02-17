@@ -1,0 +1,70 @@
+<!DOCTYPE HTML>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="author" content="M336">
+    <title id="title">In a box! - Share anything to your friends easily!</title>
+    <meta name="description" content="Send any file easily, temporarily, anonymously and for free! Up to 1 GB!">
+    <meta name="keywords" content="file, share, easy, temporary, anonymous, free, 1gb">
+
+    <meta name="robots" content="index">
+    <meta http-equiv="content-language" content="en">
+
+    <link rel="stylesheet" href="style.css">
+    <script src="main.js" defer></script>
+
+    <script>
+        const now = new Date();
+
+        // Snow effect on December
+        if (now.getMonth() === 11) {
+            const script = document.createElement("script");
+            script.src = "https://app.embed.im/snow.js";
+            script.defer = true;
+            document.head.appendChild(script);
+        }
+
+        // Confetti effect on January 1st
+        if (now.getMonth() === 0 && now.getDate() === 1) {
+            const script = document.createElement("script");
+            script.src = "https://app.embed.im/confetti.js";
+            script.defer = true;
+            document.head.appendChild(script);
+        }
+    </script>
+</head>
+
+<body>
+    <div class="title">
+        <h1>In a box!</h1>
+        <h2>Send any file easily, temporarily, anonymously and for free!<br>Up to 1 GB!</h2>
+    </div>
+
+    <form id="upload-form">
+        <div>
+            <input type="radio" id="expiration-files-1" name="expiration-files" value="1" checked />
+            <label for="expiration-files-1">1h</label>
+            <input type="radio" id="expiration-files-12" name="expiration-files" value="12" />
+            <label for="expiration-files-12">12h</label>
+            <input type="radio" id="expiration-files-24" name="expiration-files" value="24" />
+            <label for="expiration-files-24">24h</label>
+            <input type="radio" id="expiration-files-48" name="expiration-files" value="48" />
+            <label for="expiration-files-48">48h</label>
+        </div>
+        <input type="file" id="uploaded-files" multiple required />
+        <div id="results"></div>
+        <p id="uploading-text" hidden>Uploading...</p>
+        <br>
+        <button type="submit">Upload files!</button>
+    </form>
+
+    <footer>
+        <p>© Copyright M336 2026 - All Rights Reserved</p>
+        <p>Having an issue or wanting to report content? Send an e-mail to <a href="&#109;&#97;&#105;&#108;&#116;&#111;&#58;%69%6E%61%62%6F%78%73%68%61%72%65%40%70%72%6F%74%6F%6E%2E%6D%65">inaboxshare@proton.me</a>!</p>
+    </footer>
+</body>
+
+</html>

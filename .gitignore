@@ -1,0 +1,6 @@
+.env
+.key
+bun.lock
+node_modules
+storage
+data/database.*
