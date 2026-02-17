@@ -18,25 +18,15 @@ if (!STORAGE_DIRECTORY || !existsSync(STORAGE_DIRECTORY)) {
 (async () => {
     const encryptionKeyFile = Bun.file(".key");
 
-    let rawKey;
-
     if (!await encryptionKeyFile.exists()) {
-        rawKey = crypto.getRandomValues(new Uint8Array(32));
-        await Bun.write(".key", rawKey);
+        global.ENCRYPTION_KEY = randomBytes(32);
+        await Bun.write(".key", global.ENCRYPTION_KEY);
     } else {
-        rawKey = new Uint8Array(await encryptionKeyFile.bytes());
+        global.ENCRYPTION_KEY = Buffer.from(await encryptionKeyFile.bytes());
     }
-
-    global.ENCRYPTION_KEY = await crypto.subtle.importKey(
-        "raw",
-        rawKey,
-        { name: "AES-GCM" },
-        false,
-        ["encrypt", "decrypt"]
-    );
 })();
 
-new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload limit
+new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB upload limit
     .get("/", file(join(__dirname, "website", "index.html")))
     .get("/style.css", file(join(__dirname, "website", "style.css")))
     .get("/main.js", file(join(__dirname, "website", "main.js")))

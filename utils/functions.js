@@ -1,4 +1,4 @@
-import { randomBytes, subtle } from "crypto";
+import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 import detect from "detect-file-type";
 
 export function getIpFromHeaders(headers = {}) {
@@ -26,28 +26,24 @@ function generateRandomId(length = 5) {
 }
 
 export async function encryptFile(data) {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const encrypted = await subtle.encrypt(
-        { name: "AES-GCM", iv },
-        global.ENCRYPTION_KEY,
-        data
-    );
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", global.ENCRYPTION_KEY, iv);
 
-    const result = new Uint8Array(12 + encrypted.byteLength);
-    result.set(iv, 0);
-    result.set(new Uint8Array(encrypted), 12);
+    const encrypted = Buffer.concat([cipher.update(data), cipher.final()]);
+    const authTag = cipher.getAuthTag();
 
-    return result;
+    return Buffer.concat([iv, authTag, encrypted]);
 }
 
 export async function decryptFile(data) {
-    const decrypted = await subtle.decrypt(
-        { name: "AES-GCM", iv: data.slice(0, 12) },
-        global.ENCRYPTION_KEY,
-        data.slice(12)
-    );
+    const iv = data.slice(0, 12);
+    const authTag = data.slice(12, 28);
+    const ciphertext = data.slice(28);
 
-    return decrypted;
+    const decipher = createDecipheriv("aes-256-gcm", global.ENCRYPTION_KEY, iv);
+    decipher.setAuthTag(authTag);
+
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 }
 
 export async function getFileType(data) {
