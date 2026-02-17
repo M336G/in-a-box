@@ -12,8 +12,8 @@ uploadForm.addEventListener("submit", async (event) => {
     for (const file of files) {
         uploadingText.hidden = false;
 
-        if (file.size > 1024 * 1024 * 512) {
-            addError(`${file.name} (client): File exceeds 500 MB limit`);
+        if (file.size > 1024 * 1024 * 1024) {
+            addError(`${file.name} (client): File exceeds 1 GB limit`);
             continue;
         }
 

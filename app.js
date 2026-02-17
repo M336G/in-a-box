@@ -18,7 +18,7 @@ if (!STORAGE_DIRECTORY || !existsSync(STORAGE_DIRECTORY)) {
     process.exit(1);
 }
 
-new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB upload limit
+new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload limit
     .get("/", file(join(__dirname, "website", "index.html")))
     .get("/style.css", file(join(__dirname, "website", "style.css")))
     .get("/main.js", file(join(__dirname, "website", "main.js")))
