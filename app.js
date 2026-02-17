@@ -1,12 +1,11 @@
 import { Elysia, file } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { join, isAbsolute } from "node:path";
-import { createReadStream, existsSync } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
-import { randomBytes } from "crypto";
+import { existsSync } from "node:fs";
+import { rename } from "node:fs/promises";
 
 import { Database } from "./utils/db.js";
-import { checkToken, decryptFile, encryptFile, generateRandomId, getFileType, getIpFromHeaders } from "./utils/functions.js";
+import { checkToken, generateRandomId, getFileType, getIpFromHeaders } from "./utils/functions.js";
 import { RegexCheck } from "./utils/security.js";
 
 const TEMP_DIRECTORY = join(__dirname, "data", "temp");
@@ -18,17 +17,6 @@ if (!STORAGE_DIRECTORY || !existsSync(STORAGE_DIRECTORY)) {
     console.error("No STORAGE_DIRECTORY environment variable set");
     process.exit(1);
 }
-
-(async () => {
-    const encryptionKeyFile = Bun.file(".key");
-
-    if (!await encryptionKeyFile.exists()) {
-        global.ENCRYPTION_KEY = randomBytes(32);
-        await Bun.write(".key", global.ENCRYPTION_KEY);
-    } else {
-        global.ENCRYPTION_KEY = Buffer.from(await encryptionKeyFile.bytes());
-    }
-})();
 
 new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB upload limit
     .get("/", file(join(__dirname, "website", "index.html")))
@@ -53,27 +41,10 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
 
             const fileInfo = Database.getFileInfo(fileId);
 
-            const tempPath = join(TEMP_DIRECTORY, fileId);
-            const fullPath = join(STORAGE_DIRECTORY, fileId);
+            set.headers["Content-Disposition"] = `attachment; filename="${fileInfo.name || fileId}"`;
+            set.headers["Cache-Control"] = `public, max-age=${Math.floor((fileInfo.expiresOn - Date.now()) / 1000)}`;
 
-            try {
-                await decryptFile(fullPath, tempPath);
-
-                set.headers["Content-Disposition"] = `attachment; filename="${fileInfo.name || fileId}"`;
-                set.headers["Cache-Control"] = `public, max-age=${Math.floor((fileInfo.expiresOn - Date.now()) / 1000)}`;
-                set.headers["Content-Type"] = fileInfo.type;
-
-                const fileStream = createReadStream(tempPath);
-
-                fileStream.once("close", async () => await Bun.file(tempPath).delete());
-                fileStream.once("error", async () => await Bun.file(tempPath).delete());
-
-                return fileStream;
-            } catch (error) {
-                await Bun.file(tempPath).delete().catch(() => { });
-                console.error(`Failed to return "${fileId}":`, error);
-                return status(500, "Failed returning this file...");
-            }
+            return file(join(STORAGE_DIRECTORY, fileId));
         } catch (error) {
             console.error(`GET /:fileId failed:`, error);
             return status(500, "An unknown error occured; please try again later.");
@@ -106,7 +77,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
 
     .post("/upload", async ({ server, request, body: { file, expiration } = {}, headers, status }) => {
         try {
-            if (!file)
+            if (!file || !file.size)
                 return status(400, "You have not uploaded any file!");
 
             if (!expiration)
@@ -127,19 +98,17 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
             try {
                 await Bun.write(tempPath, file);
 
-                let { ext, mime } = await getFileType(tempPath);
-                if (!ext || ext == "" || !mime || mime == "")
-                    ext, mime = "txt", "text/plain; charset=utf-8";
+                let { ext } = await getFileType(tempPath);
+                if (!ext)
+                    ext = "txt";
 
                 fileId = fileId.replace(".tmp", `.${ext}`);
                 while (Database.fileIdExists(fileId))
                     fileId = `${generateRandomId(5)}.${ext}`;
                 fullPath = join(STORAGE_DIRECTORY, fileId);
-
-                await encryptFile(tempPath, fullPath);
-                await Bun.file(tempPath).delete();
-
-                Database.addFile(fileId, name, mime, ip, expiration);
+                
+                await rename(tempPath, fullPath);
+                Database.addFile(fileId, name, ip, expiration);
 
                 console.log(`New file "${fileId}" uploaded by ${ip} for ${expiration} hour(s)!`);
                 return `https://inabox.moe/${fileId}`;
@@ -182,28 +151,6 @@ setInterval(async () => {
             successRate.success++;
         } catch (error) {
             console.error(`Failed to cleanup expired file "${file}":`, error);
-            successRate.fail++;
-        }
-    }
-
-    if (files.length > 0)
-        console.log(`Cleaned up ${successRate.success}/${files.length} expired files (${successRate.fail} fail(s))`);
-}, 60_000);
-
-setInterval(async () => {
-    const files = await readdir(TEMP_DIRECTORY);
-    const successRate = { success: 0, fail: 0 };
-
-    for (const file of files) {
-        try {
-            const fullPath = join(TEMP_DIRECTORY, file);
-            const fileStat = await stat(fullPath);
-            if (Date.now() - fileStat.mtimeMs > 1000 * 60 * 5) { // 5 minutes
-                await Bun.file(fullPath).delete();
-                successRate.success++;
-            }
-        } catch (error) {
-            console.error(`Failed to cleanup temporary file "${file}":`, error);
             successRate.fail++;
         }
     }

@@ -1,7 +1,6 @@
 CREATE TABLE files (
     id VARCHAR NOT NULL UNIQUE,
     name VARCHAR,
-    type VARCHAR NOT NULL,
     ip VARCHAR NOT NULL,
     createdOn INTEGER NOT NULL,
     expiresOn INTEGER NOT NULL,

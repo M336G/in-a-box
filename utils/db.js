@@ -5,15 +5,15 @@ export const Database = {
         return !!db.prepare("SELECT 1 FROM files WHERE id = ?").get(id);
     },
     getFileInfo: (id) => {
-        const fileInfo = db.prepare("SELECT name, type, expiresOn FROM files WHERE id = ?").get(id);
+        const fileInfo = db.prepare("SELECT name, expiresOn FROM files WHERE id = ?").get(id);
 
         return fileInfo;
     },
-    addFile: (id, name, type, ip, expiration) => {
+    addFile: (id, name, ip, expiration) => {
         const now = Date.now();
         const expiresOn = now + expiration * 60 * 60 * 1000;
 
-        const result = db.prepare("INSERT INTO files (id, name, type, ip, createdOn, expiresOn) VALUES (?, ?, ?, ?, ?, ?)").run(id, name, type, ip, now, expiresOn);
+        const result = db.prepare("INSERT INTO files (id, name, ip, createdOn, expiresOn) VALUES (?, ?, ?, ?, ?)").run(id, name, ip, now, expiresOn);
         
         if (result.changes <= 0)
             throw new Error(`Could not add "${id}" to the database!`);
