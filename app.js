@@ -2,6 +2,7 @@ import { Elysia, file } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { join, isAbsolute } from "node:path";
 import { createReadStream, existsSync } from "node:fs";
+import { readdir, stat } from "node:fs/promises";
 import { randomBytes } from "crypto";
 
 import { Database } from "./utils/db.js";
@@ -181,6 +182,28 @@ setInterval(async () => {
             successRate.success++;
         } catch (error) {
             console.error(`Failed to cleanup expired file "${file}":`, error);
+            successRate.fail++;
+        }
+    }
+
+    if (files.length > 0)
+        console.log(`Cleaned up ${successRate.success}/${files.length} expired files (${successRate.fail} fail(s))`);
+}, 60_000);
+
+setInterval(async () => {
+    const files = await readdir(TEMP_DIRECTORY);
+    const successRate = { success: 0, fail: 0 };
+
+    for (const file of files) {
+        try {
+            const fullPath = join(TEMP_DIRECTORY, file);
+            const fileStat = await stat(fullPath);
+            if (Date.now() - fileStat.mtimeMs > 1000 * 60 * 5) { // 5 minutes
+                await Bun.file(fullPath).delete();
+                successRate.success++;
+            }
+        } catch (error) {
+            console.error(`Failed to cleanup temporary file "${file}":`, error);
             successRate.fail++;
         }
     }
