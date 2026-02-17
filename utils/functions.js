@@ -72,9 +72,9 @@ export async function decryptFile(inputPath, outputPath) {
     );
 }
 
-export async function getFileType(data) {
+export async function getFileType(inputPath) {
     return new Promise((resolve, reject) => {
-        detect.fromFile(data, (error, result) => {
+        detect.fromFile(inputPath, (error, result) => {
             if (error)
                 return reject(error);
             return resolve(result);

@@ -47,98 +47,113 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
     .use(cors())
 
     .get("/:fileId", async ({ params: { fileId }, status, set }) => {
-        if (!RegexCheck.isValidId(fileId) || !Database.fileIdExists(fileId))
-            return status(404, "This file does not exist!");
-
-        const fileInfo = Database.getFileInfo(fileId);
-        
-        const tempPath = join(TEMP_DIRECTORY, fileId);
-        const fullPath = join(STORAGE_DIRECTORY, fileId);
-
         try {
-            await decryptFile(fullPath, tempPath);
+            if (!RegexCheck.isValidId(fileId) || !Database.fileIdExists(fileId))
+                return status(404, "This file does not exist!");
 
-            set.headers["Content-Disposition"] = `attachment; filename="${fileInfo.name || fileId}"`;
-            set.headers["Cache-Control"] = `public, max-age=${Math.floor((fileInfo.expiresOn - Date.now()) / 1000)}`;
-            set.headers["Content-Type"] = fileInfo.type;
+            const fileInfo = Database.getFileInfo(fileId);
 
-            const fileStream = createReadStream(tempPath);
+            const tempPath = join(TEMP_DIRECTORY, fileId);
+            const fullPath = join(STORAGE_DIRECTORY, fileId);
 
-            fileStream.once("close", async () => await Bun.file(tempPath).delete());
-            fileStream.once("error", async () => await Bun.file(tempPath).delete());
+            try {
+                await decryptFile(fullPath, tempPath);
 
-            return fileStream;
+                set.headers["Content-Disposition"] = `attachment; filename="${fileInfo.name || fileId}"`;
+                set.headers["Cache-Control"] = `public, max-age=${Math.floor((fileInfo.expiresOn - Date.now()) / 1000)}`;
+                set.headers["Content-Type"] = fileInfo.type;
+
+                const fileStream = createReadStream(tempPath);
+
+                fileStream.once("close", async () => await Bun.file(tempPath).delete());
+                fileStream.once("error", async () => await Bun.file(tempPath).delete());
+
+                return fileStream;
+            } catch (error) {
+                await Bun.file(tempPath).delete().catch(() => { });
+                console.error(`Failed to return "${fileId}":`, error);
+                return status(500, "Failed returning this file...");
+            }
         } catch (error) {
-            await Bun.file(tempPath).delete().catch(() => {});
-            console.error(`Failed to return "${fileId}":`, error);
-            return status(500, "Failed returning this file...");
+            console.error(`GET /:fileId failed:`, error);
+            return status(500, "An unknown error occured; please try again later.");
         }
     })
 
     .delete("/:fileId", async ({ params: { fileId }, headers: { authorization }, status }) => {
-        if (!TOKEN || !checkToken(authorization))
-            return status(401, "You are not allowed to access this!");
-
-        if (!RegexCheck.isValidId(fileId) || !Database.fileIdExists(fileId))
-            return status(404, "This file does not exist!");
-
         try {
-            await Bun.file(join(STORAGE_DIRECTORY, fileId)).delete();
-            Database.deleteFile(fileId);
+            if (!TOKEN || !checkToken(authorization))
+                return status(401, "You are not allowed to access this!");
 
-            console.log(`Deleted ${fileId}!`);
-            return `Successfully deleted "${fileId}"!`;
+            if (!RegexCheck.isValidId(fileId) || !Database.fileIdExists(fileId))
+                return status(404, "This file does not exist!");
+
+            try {
+                await Bun.file(join(STORAGE_DIRECTORY, fileId)).delete();
+                Database.deleteFile(fileId);
+
+                console.log(`Deleted ${fileId}!`);
+                return `Successfully deleted "${fileId}"!`;
+            } catch (error) {
+                console.error(`Failed deleting "${fileId}":`, error);
+                return `Failed to delete ${fileId}...`;
+            }
         } catch (error) {
-            console.error(`Failed deleting "${fileId}":`, error);
-            return `Failed to delete ${fileId}...`;
+            console.error(`DELETE /:fileId failed:`, error);
+            return status(500, "An unknown error occured; please try again later.");
         }
     })
 
     .post("/upload", async ({ server, request, body: { file, expiration } = {}, headers, status }) => {
-        if (!file)
-            return status(400, "You have not uploaded any file!");
-
-        if (!expiration)
-            return status(400, "You have not set any expiration!");
-
-        expiration = Number(expiration) || null;
-
-        if (![1, 12, 24, 48].includes(expiration))
-            return status(400, "You may only set a 1h, 12h, 24h or 48h expiration!");
-
-        let name = RegexCheck.isValidName(file.name) ? file.name : null;
-        const ip = getIpFromHeaders(headers) || server?.requestIP(request)?.address || "unknown";
-
-        let fileId = `${generateRandomId(5)}.tmp`;
-        const tempPath = join(TEMP_DIRECTORY, fileId);
-        let fullPath;
-
         try {
-            await Bun.write(tempPath, file);
+            if (!file)
+                return status(400, "You have not uploaded any file!");
 
-            let { ext, mime } = await getFileType(tempPath);
-            if (!ext || ext == "" || !mime || mime == "")
-                ext, mime = "txt", "text/plain; charset=utf-8";
+            if (!expiration)
+                return status(400, "You have not set any expiration!");
 
-            fileId = fileId.replace(".tmp", `.${ext}`);
-            while (Database.fileIdExists(fileId))
-                fileId = `${generateRandomId(5)}.${ext}`;
-            fullPath = join(STORAGE_DIRECTORY, fileId);
+            expiration = Number(expiration) || null;
 
-            await encryptFile(tempPath, fullPath);
-            await Bun.file(tempPath).delete();
+            if (![1, 12, 24, 48].includes(expiration))
+                return status(400, "You may only set a 1h, 12h, 24h or 48h expiration!");
 
-            Database.addFile(fileId, name, mime, ip, expiration);
+            let name = RegexCheck.isValidName(file.name) ? file.name : null;
+            const ip = getIpFromHeaders(headers) || server?.requestIP(request)?.address || "unknown";
 
-            console.log(`New file "${fileId}" uploaded by ${ip} for ${expiration} hour(s)!`);
-            return `https://inabox.moe/${fileId}`;
+            let fileId = `${generateRandomId(5)}.tmp`;
+            const tempPath = join(TEMP_DIRECTORY, fileId);
+            let fullPath;
+
+            try {
+                await Bun.write(tempPath, file);
+
+                let { ext, mime } = await getFileType(tempPath);
+                if (!ext || ext == "" || !mime || mime == "")
+                    ext, mime = "txt", "text/plain; charset=utf-8";
+
+                fileId = fileId.replace(".tmp", `.${ext}`);
+                while (Database.fileIdExists(fileId))
+                    fileId = `${generateRandomId(5)}.${ext}`;
+                fullPath = join(STORAGE_DIRECTORY, fileId);
+
+                await encryptFile(tempPath, fullPath);
+                await Bun.file(tempPath).delete();
+
+                Database.addFile(fileId, name, mime, ip, expiration);
+
+                console.log(`New file "${fileId}" uploaded by ${ip} for ${expiration} hour(s)!`);
+                return `https://inabox.moe/${fileId}`;
+            } catch (error) {
+                await Bun.file(tempPath).delete().catch(() => { });
+                await Bun.file(fullPath).delete().catch(() => { });
+                try { Database.deleteFile(fileId) } catch { };
+
+                console.error(`Failed to upload "${fileId}":`, error);
+                return status(500, "Failed uploading your file...");
+            }
         } catch (error) {
-            await Bun.file(tempPath).delete().catch(() => {});
-            await Bun.file(fullPath).delete().catch(() => {});
-            try { Database.deleteFile(fileId) } catch { };
-
-            console.error(`Failed to upload "${fileId}":`, error);
-            return status(500, "Failed uploading your file...");
+            console.error(`POST /upload failed:`, error);
+            return status(500, "An unknown error occured; please try again later.");
         }
     })
 
@@ -158,7 +173,7 @@ process.on("uncaughtException", async (error) => {
 
 setInterval(async () => {
     const files = Database.getExpiredFiles();
-    const successRate = { success : 0, fail: 0 };
+    const successRate = { success: 0, fail: 0 };
 
     for (const file of files) {
         try {
