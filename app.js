@@ -107,7 +107,9 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
                     fileId = `${generateRandomId(5)}.${ext}`;
                 fullPath = join(STORAGE_DIRECTORY, fileId);
                 
-                await rename(tempPath, fullPath);
+                await Bun.write(fullPath, Bun.file(tempPath));
+                await Bun.file(tempPath).delete();
+
                 Database.addFile(fileId, name, ip, expiration);
 
                 console.log(`New file "${fileId}" uploaded by ${ip} for ${expiration} hour(s)!`);
