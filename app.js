@@ -2,10 +2,10 @@ import { Elysia, file } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { join, isAbsolute } from "node:path";
 import { existsSync } from "node:fs";
-import { rename } from "node:fs/promises";
+import { rename, stat } from "node:fs/promises";
 
 import { Database } from "./utils/db.js";
-import { checkToken, generateRandomId, getFileType, getIpFromHeaders } from "./utils/functions.js";
+import { checkToken, generateRandomId, getFileType, getIpFromHeaders, log } from "./utils/functions.js";
 import { RegexCheck } from "./utils/security.js";
 
 const TEMP_DIRECTORY = join(__dirname, "data", "temp");
@@ -14,7 +14,7 @@ const TOKEN = process.env.TOKEN;
 
 const STORAGE_DIRECTORY = process.env.STORAGE_DIRECTORY ? (isAbsolute(process.env.STORAGE_DIRECTORY) ? process.env.STORAGE_DIRECTORY : join(process.cwd(), process.env.STORAGE_DIRECTORY)) : null;
 if (!STORAGE_DIRECTORY || !existsSync(STORAGE_DIRECTORY)) {
-    console.error("No STORAGE_DIRECTORY environment variable set");
+    log.error("No STORAGE_DIRECTORY environment variable set");
     process.exit(1);
 }
 
@@ -46,7 +46,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
 
             return file(join(STORAGE_DIRECTORY, fileId));
         } catch (error) {
-            console.error(`GET /:fileId failed:`, error);
+            log.error(`GET /:fileId failed:`, error);
             return status(500, "An unknown error occured; please try again later.");
         }
     })
@@ -63,14 +63,14 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
                 await Bun.file(join(STORAGE_DIRECTORY, fileId)).delete();
                 Database.deleteFile(fileId);
 
-                console.log(`Deleted ${fileId}!`);
+                log.info(`Deleted ${fileId}!`);
                 return `Successfully deleted "${fileId}"!`;
             } catch (error) {
-                console.error(`Failed deleting "${fileId}":`, error);
+                log.error(`Failed deleting "${fileId}":`, error);
                 return `Failed to delete ${fileId}...`;
             }
         } catch (error) {
-            console.error(`DELETE /:fileId failed:`, error);
+            log.error(`DELETE /:fileId failed:`, error);
             return status(500, "An unknown error occured; please try again later.");
         }
     })
@@ -106,39 +106,39 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
                 while (Database.fileIdExists(fileId))
                     fileId = `${generateRandomId(5)}.${ext}`;
                 fullPath = join(STORAGE_DIRECTORY, fileId);
-                
+
                 await Bun.write(fullPath, Bun.file(tempPath));
                 await Bun.file(tempPath).delete();
 
                 Database.addFile(fileId, name, ip, expiration);
 
-                console.log(`New file "${fileId}" uploaded by ${ip} for ${expiration} hour(s)!`);
+                log.info(`New file "${fileId}" uploaded by ${ip} for ${expiration} hour(s)!`);
                 return `https://inabox.moe/${fileId}`;
             } catch (error) {
                 await Bun.file(tempPath).delete().catch(() => { });
                 if (fullPath) await Bun.file(fullPath).delete().catch(() => { });
                 try { Database.deleteFile(fileId) } catch { };
 
-                console.error(`Failed to upload "${fileId}":`, error);
+                log.error(`Failed to upload "${fileId}":`, error);
                 return status(500, "Failed uploading your file...");
             }
         } catch (error) {
-            console.error(`POST /upload failed:`, error);
+            log.error(`POST /upload failed:`, error);
             return status(500, "An unknown error occured; please try again later.");
         }
     })
 
     .listen({ port: Number(process.env.PORT) || 9832, idleTimeout: 60 }, ({ hostname, port }) =>
-        console.log(`Server running on http://${hostname}:${port}/`)
+        log.info(`Server running on http://${hostname}:${port}/`)
     );
 
 process.on("unhandledRejection", async (reason, promise) => {
-    console.error(reason);
+    log.error(reason);
     // process.exit(1);
 });
 
 process.on("uncaughtException", async (error) => {
-    console.error(error);
+    log.error(error);
     // process.exit(1);
 });
 
@@ -152,11 +152,28 @@ setInterval(async () => {
             Database.deleteFile(file);
             successRate.success++;
         } catch (error) {
-            console.error(`Failed to cleanup expired file "${file}":`, error);
+            log.error(`Failed to cleanup expired file "${file}":`, error);
             successRate.fail++;
         }
     }
 
     if (files.length > 0)
-        console.log(`Cleaned up ${successRate.success}/${files.length} expired files (${successRate.fail} fail(s))`);
+        log.info(`Cleaned up ${successRate.success}/${files.length} expired files (${successRate.fail} fail(s))`);
 }, 60_000);
+
+const LOG_FILE_PATH = join(__dirname, "logs.txt");
+
+setInterval(async () => {
+    try {
+        if (await Bun.file(LOG_FILE_PATH).exists()) {
+            const stats = await stat(LOG_FILE_PATH);
+            if (Date.now() - stats.mtimeMs > (3 * 31 * 24 * 60 * 60 * 1000)) {
+                // Rotate logs every 3 months
+                await rename(LOG_FILE_PATH, join(__dirname, "logs.old.txt"));
+                console.info("Logs rotated!");
+            }
+        }
+    } catch (error) {
+        console.error("Failed to rotate logs:", error);
+    }
+}, 300_000);
