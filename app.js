@@ -1,12 +1,13 @@
 import { Elysia, file } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { join, isAbsolute } from "node:path";
-import { existsSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { randomBytes } from "crypto";
 
 import { Database } from "./utils/db.js";
-import { checkToken, decryptFile, encryptFile, generateRandomFileId, getFileType, getIpFromHeaders } from "./utils/functions.js";
+import { checkToken, decryptFile, encryptFile, generateRandomId, getFileType, getIpFromHeaders } from "./utils/functions.js";
 import { RegexCheck } from "./utils/security.js";
+import { tmpdir } from "node:os";
 
 const TOKEN = process.env.TOKEN;
 
@@ -48,12 +49,28 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
             return status(404, "This file does not exist!");
 
         const fileInfo = Database.getFileInfo(fileId);
-
-        set.headers["Content-Disposition"] = `attachment; filename="${fileInfo.name || fileId}"`;
-        set.headers["Content-Type"] = fileInfo.type;
-        set.headers["Cache-Control"] = `public, max-age=${Math.floor((fileInfo.expiresOn - Date.now()) / 1000)}`;
         
-        return decryptFile(await Bun.file(join(STORAGE_DIRECTORY, fileId)).bytes());
+        const tempPath = join(tmpdir(), fileId);
+        const fullPath = join(STORAGE_DIRECTORY, fileId);
+
+        try {
+            await decryptFile(fullPath, tempPath);
+
+            set.headers["Content-Disposition"] = `attachment; filename="${fileInfo.name || fileId}"`;
+            set.headers["Cache-Control"] = `public, max-age=${Math.floor((fileInfo.expiresOn - Date.now()) / 1000)}`;
+            set.headers["Content-Type"] = fileInfo.type;
+
+            const fileStream = createReadStream(tempPath);
+
+            fileStream.once("close", async () => await Bun.file(tempPath).delete());
+            fileStream.once("error", async () => await Bun.file(tempPath).delete());
+
+            return fileStream;
+        } catch (error) {
+            await Bun.file(tempPath).delete().catch(() => {});
+            console.error(`Failed to return "${fileId}":`, error);
+            return status(500, "Failed returning this file...");
+        }
     })
 
     .delete("/:fileId", async ({ params: { fileId }, headers: { authorization }, status }) => {
@@ -88,31 +105,37 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
             return status(400, "You may only set a 1h, 12h, 24h or 48h expiration!");
 
         let name = RegexCheck.isValidName(file.name) ? file.name : null;
-
-        file = await file.bytes();
-
-        let { ext, mime } = await getFileType(file);
-        if (!ext || !mime)
-            ext, mime = "txt", "text/plain; charset=utf-8";
-
-        let fileId = generateRandomFileId(ext, 5);
-        while (Database.fileIdExists(fileId))
-            fileId = generateRandomFileId(ext, 5);
-
-        const filePath = join(STORAGE_DIRECTORY, fileId);
         const ip = getIpFromHeaders(headers) || server?.requestIP(request)?.address || "unknown";
 
+        let fileId = `${generateRandomId(5)}.tmp`;
+        const tempPath = join(tmpdir(), fileId);
+        let fullPath;
+
         try {
-            await Bun.write(filePath, await encryptFile(file));
+            await Bun.write(tempPath, file);
+
+            let { ext, mime } = await getFileType(tempPath);
+            if (!ext || ext == "" || !mime || mime == "")
+                ext, mime = "txt", "text/plain; charset=utf-8";
+
+            fileId = fileId.replace(".tmp", `.${ext}`);
+            while (Database.fileIdExists(fileId))
+                fileId = `${generateRandomId(5)}.${ext}`;
+            fullPath = join(STORAGE_DIRECTORY, fileId);
+
+            await encryptFile(tempPath, fullPath);
+            await Bun.file(tempPath).delete();
+
             Database.addFile(fileId, name, mime, ip, expiration);
 
-            console.log(`New file "${fileId}" uploaded by ${ip} for ${expiration} hours!`);
+            console.log(`New file "${fileId}" uploaded by ${ip} for ${expiration} hour(s)!`);
             return `https://inabox.moe/${fileId}`;
         } catch (error) {
-            await Bun.file(filePath).delete().catch(() => {});
+            await Bun.file(tempPath).delete().catch(() => {});
+            await Bun.file(fullPath).delete().catch(() => {});
             try { Database.deleteFile(fileId) } catch { };
 
-            console.error(`Failed to upload "${fileId}",`, error);
+            console.error(`Failed to upload "${fileId}":`, error);
             return status(500, "Failed uploading your file...");
         }
     })

@@ -1,4 +1,7 @@
+import { createReadStream, createWriteStream, promises as fs } from "node:fs";
 import { randomBytes, createCipheriv, createDecipheriv } from "crypto";
+import { pipeline } from "node:stream/promises";
+import { Transform } from "node:stream";
 import detect from "detect-file-type";
 
 export function getIpFromHeaders(headers = {}) {
@@ -8,11 +11,7 @@ export function getIpFromHeaders(headers = {}) {
         || null;
 }
 
-export function generateRandomFileId(ext, length = 5) {
-    return `${generateRandomId(length)}.${ext}`;
-}
-
-function generateRandomId(length = 5) {
+export function generateRandomId(length = 5) {
     const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     const charsetLength = charset.length;
     const bytes = randomBytes(length);
@@ -25,30 +24,57 @@ function generateRandomId(length = 5) {
     return auth;
 }
 
-export async function encryptFile(data) {
+export async function encryptFile(inputPath, outputPath) {
     const iv = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", global.ENCRYPTION_KEY, iv);
 
-    const encrypted = Buffer.concat([cipher.update(data), cipher.final()]);
-    const authTag = cipher.getAuthTag();
+    const wrapper = new Transform({
+        transform(chunk, _encoding, callback) {
+            callback(null, chunk);
+        },
+        flush(callback) {
+            callback(null, cipher.getAuthTag());
+        }
+    });
 
-    return Buffer.concat([iv, authTag, encrypted]);
+    const writeStream = createWriteStream(outputPath);
+
+    await new Promise((res, rej) =>
+        writeStream.write(iv, err => err ? rej(err) : res())
+    );
+
+    await pipeline(
+        createReadStream(inputPath),
+        cipher,
+        wrapper,
+        writeStream
+    );
 }
 
-export async function decryptFile(data) {
-    const iv = data.slice(0, 12);
-    const authTag = data.slice(12, 28);
-    const ciphertext = data.slice(28);
+export async function decryptFile(inputPath, outputPath) {
+    const { size } = await fs.stat(inputPath);
 
-    const decipher = createDecipheriv("aes-256-gcm", global.ENCRYPTION_KEY, iv);
-    decipher.setAuthTag(authTag);
+    const headerBuf = Buffer.alloc(12);
+    const authTagBuf = Buffer.alloc(16);
 
-    return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    const fd = await fs.open(inputPath, "r");
+    await fd.read(headerBuf, 0, 12, 0);
+    await fd.read(authTagBuf, 0, 16, size - 16);
+    await fd.close();
+
+    const decipher = createDecipheriv("aes-256-gcm", global.ENCRYPTION_KEY, headerBuf);
+    decipher.setAuthTag(authTagBuf);
+
+    await pipeline(
+        createReadStream(inputPath, { start: 12, end: size - 17 }),
+        decipher,
+        createWriteStream(outputPath)
+    );
 }
 
 export async function getFileType(data) {
     return new Promise((resolve, reject) => {
-        detect.fromBuffer(data, (error, result) => {
+        detect.fromFile(data, (error, result) => {
             if (error)
                 return reject(error);
             return resolve(result);
@@ -58,7 +84,8 @@ export async function getFileType(data) {
 
 export function checkToken(token) {
     if (process.env.TOKEN) {
-        if (token == `Bearer ${process.env.TOKEN}`) return true;
+        if (token === `Bearer ${process.env.TOKEN}`)
+            return true;
         else return false;
     } else {
         return true;

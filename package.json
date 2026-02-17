@@ -1,7 +1,7 @@
 {
   "name": "in-a-box",
   "description": "Send any file easily, temporarily, anonymously and for free! Up to 1 GB!",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "app.js",
   "author": "M336",
   "scripts": {
