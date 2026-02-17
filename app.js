@@ -9,7 +9,7 @@ import { checkToken, decryptFile, encryptFile, generateRandomId, getFileType, ge
 import { RegexCheck } from "./utils/security.js";
 import { tmpdir } from "node:os";
 
-const TEMP_DIRECTORY = tmpdir() || join(__dirname, Database, "temp");
+const TEMP_DIRECTORY = tmpdir() || join(__dirname, "data", "temp");
 
 const TOKEN = process.env.TOKEN;
 
