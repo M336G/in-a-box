@@ -122,7 +122,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
             try { Database.deleteFile(fileId) } catch { };
 
             console.error(`Failed to upload "${fileId}",`, error);
-            return status(500, { success: false, cause: "Failed uploading your file..." });
+            return status(500, "Failed uploading your file...");
         }
     })
 
