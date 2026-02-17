@@ -7,9 +7,8 @@ import { randomBytes } from "crypto";
 import { Database } from "./utils/db.js";
 import { checkToken, decryptFile, encryptFile, generateRandomId, getFileType, getIpFromHeaders } from "./utils/functions.js";
 import { RegexCheck } from "./utils/security.js";
-import { tmpdir } from "node:os";
 
-const TEMP_DIRECTORY = tmpdir() || join(__dirname, Database, temp);
+const TEMP_DIRECTORY = join(__dirname, Database, temp);
 
 const TOKEN = process.env.TOKEN;
 
