@@ -145,7 +145,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 512 } }) // 512 MB uploa
                 return `https://inabox.moe/${fileId}`;
             } catch (error) {
                 await Bun.file(tempPath).delete().catch(() => { });
-                await Bun.file(fullPath).delete().catch(() => { });
+                if (fullPath) await Bun.file(fullPath).delete().catch(() => { });
                 try { Database.deleteFile(fileId) } catch { };
 
                 console.error(`Failed to upload "${fileId}":`, error);
