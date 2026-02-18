@@ -69,34 +69,39 @@ input[type="radio"]:checked + label {
     font-weight: 600;
 }
 
-input[type="file"] {
+.dropzone {
     width: 100%;
     margin-bottom: 20px;
-    padding: 10px;
     background: #313244;
-    border: none;
+    border: 2px dashed rgba(137, 180, 250, 0.35);
     border-radius: 12px;
     color: #cdd6f4;
-    cursor: pointer;
-    text-align: center;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    min-height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-button {
-    width: 100%;
-    padding: 12px;
-    border-radius: 12px;
+.dropzone:hover, .dropzone.dz-drag-hover {
+    border-color: #89b4fa;
+    background: rgba(137, 180, 250, 0.07);
+}
+
+.dropzone .dz-message {
+    color: #bac2de;
+    font-size: 0.95rem;
+    margin: 2em 0;
+}
+
+.dropzone .dz-message .dz-button {
+    background: none;
     border: none;
-    font-size: 1rem;
-    font-weight: 600;
+    color: #89b4fa;
     cursor: pointer;
-    background: linear-gradient(90deg, #89b4fa, #cba6f7);
-    color: #1e1e2e;
-    transition: all 0.25s ease;
-}
-
-button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(203, 166, 247, 0.4);
+    font-size: inherit;
+    font-weight: 600;
+    padding: 0;
 }
 
 footer {
@@ -150,6 +155,43 @@ footer a:hover { text-decoration: underline; }
     border-radius: 12px;
     font-size: 0.9rem;
     word-break: break-word;
+}
+
+.result-pending { cursor: default; }
+
+.result-pending:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.result-filename {
+    font-size: 0.9rem;
+    color: #bac2de;
+    margin-bottom: 10px;
+    word-break: break-all;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 6px;
+    background: #1e1e2e;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #89b4fa, #cba6f7);
+    border-radius: 999px;
+    transition: width 0.2s ease;
+}
+
+.progress-label {
+    font-size: 0.8rem;
+    color: #7f849c;
+    text-align: right;
 }
 
 @media (max-width: 500px) {

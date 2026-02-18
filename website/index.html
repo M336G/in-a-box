@@ -13,7 +13,9 @@
     <meta name="robots" content="index">
     <meta http-equiv="content-language" content="en">
 
-    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
+
+    <link rel="stylesheet" href="style.css" type="text/css" />
     <script src="main.js" defer></script>
 
     <script>
@@ -54,11 +56,8 @@
             <input type="radio" id="expiration-files-48" name="expiration-files" value="48" />
             <label for="expiration-files-48">48h</label>
         </div>
-        <input type="file" id="uploaded-files" multiple required />
+        <div id="my-dropzone" class="dropzone"></div>
         <div id="results"></div>
-        <p id="uploading-text" hidden>Uploading...</p>
-        <br>
-        <button type="submit">Upload files!</button>
     </form>
 
     <footer>

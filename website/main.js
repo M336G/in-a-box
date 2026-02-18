@@ -1,66 +1,76 @@
-const uploadForm = document.getElementById("upload-form");
+Dropzone.autoDiscover = false;
+
 const resultsContainer = document.getElementById("results");
-const uploadingText = document.getElementById("uploading-text");
 
-uploadForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+const myDropzone = new Dropzone("#my-dropzone", {
+    url: "/",
+    paramName: "file",
+    maxFilesize: 1024,
+    parallelUploads: 5,
+    uploadMultiple: false,
+    autoProcessQueue: true,
+    addRemoveLinks: false,
+    createImageThumbnails: false,
 
-    const expiration = document.querySelector("input[name='expiration-files']:checked").value;
-    const uploadedFilesInput = document.getElementById("uploaded-files");
-    const files = uploadedFilesInput.files;
+    sending(file, xhr, formData) {
+        xhr.open("POST", "http://localhost:9832/upload");
+        formData.append("expiration", document.querySelector("input[name='expiration-files']:checked").value);
+    },
 
-    for (const file of files) {
-        uploadingText.hidden = false;
+    addedfile(file) {
+        file._resultBox = addPending(file.name);
+    },
 
-        if (file.size > 1024 * 1024 * 1024) {
-            addError(`${file.name} (client): File exceeds 1 GB limit`);
-            continue;
+    uploadprogress(file, progress) {
+        if (file._resultBox) {
+            const bar = file._resultBox.querySelector(".progress-fill");
+            const label = file._resultBox.querySelector(".progress-label");
+
+            if (bar)
+                bar.style.width = progress + "%";
+            if (label)
+                label.textContent = Math.round(progress) + "%";
         }
+    },
 
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("expiration", expiration);
+    success(file, responseText) {
+        if (file._resultBox) {
+            resolveSuccess(file._resultBox, responseText.trim());
+        }
+    },
 
-        try {
-            const uploadReq = await fetch("https://inabox.moe/upload", {
-                method: "POST",
-                body: formData
-            });
-
-            const responseText = await uploadReq.text();
-
-            if (!uploadReq.ok) {
-                addError(`${file.name} (${uploadReq.status}): ${responseText}`);
-                continue;
-            }
-
-            addSuccess(file.name, responseText);
-        } catch (error) {
-            addError(`${file.name} (network): ${error.message}`);
+    error(file, errorMessage) {
+        const msg = typeof errorMessage === "string"
+            ? errorMessage
+            : (errorMessage.error || "Unknown error");
+        if (file._resultBox) {
+            resolveError(file._resultBox, msg);
         }
     }
 });
 
-function addSuccess(filename, link) {
-    uploadingText.hidden = true;
-
+function addPending(filename) {
     const box = document.createElement("div");
-    box.className = "result-success";
-
-    const anchor = document.createElement("a");
-    anchor.href = link;
-    anchor.target = "_blank";
-    anchor.textContent = link;
-
-    box.appendChild(anchor);
+    box.className = "result-success result-pending";
+    box.innerHTML = `
+        <div class="result-filename">${filename}</div>
+        <div class="progress-bar">
+            <div class="progress-fill"></div>
+        </div>
+        <div class="progress-label">0%</div>
+    `;
     resultsContainer.appendChild(box);
+    return box;
 }
 
-function addError(message) {
-    uploadingText.hidden = true;
+function resolveSuccess(box, link) {
+    box.classList.remove("result-pending");
+    box.innerHTML = `<a href="${link}" target="_blank">${link}</a>`;
+}
 
-    const box = document.createElement("div");
-    box.className = "result-error";
+function resolveError(box, message) {
+    box.classList.remove("result-pending");
+    box.classList.remove("result-success");
+    box.classList.add("result-error");
     box.textContent = message;
-    resultsContainer.appendChild(box);
 }

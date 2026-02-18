@@ -1,7 +1,7 @@
 import { Elysia, file } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { join, isAbsolute } from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { rename, stat } from "node:fs/promises";
 
 import { Database } from "./utils/db.js";
@@ -15,6 +15,11 @@ if (!STORAGE_DIRECTORY || !existsSync(STORAGE_DIRECTORY)) {
     log.error("No STORAGE_DIRECTORY environment variable set");
     process.exit(1);
 }
+
+const TEMP_DIRECTORY = join(STORAGE_DIRECTORY, "temp");
+
+if (!existsSync(TEMP_DIRECTORY))
+    mkdirSync(TEMP_DIRECTORY);
 
 new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload limit
     .get("/", file(join(__dirname, "website", "index.html")))
@@ -44,7 +49,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
 
             return file(join(STORAGE_DIRECTORY, fileId));
         } catch (error) {
-            log.error(`GET /:fileId failed:`, error);
+            log.error(`GET /:fileId failed:`, error.stack || error);
             return status(500, "An unknown error occured; please try again later.");
         }
     })
@@ -68,7 +73,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
                 return `Failed to delete ${fileId}...`;
             }
         } catch (error) {
-            log.error(`DELETE /:fileId failed:`, error);
+            log.error(`DELETE /:fileId failed:`, error.stack || error);
             return status(500, "An unknown error occured; please try again later.");
         }
     })
@@ -96,7 +101,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
             try {
                 await Bun.write(tempPath, file);
 
-                let { ext } = await getFileType(tempPath);
+                let { ext = null } = await getFileType(tempPath) || {};
                 if (!ext)
                     ext = "txt";
 
@@ -115,11 +120,11 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
                 if (fullPath) await Bun.file(fullPath).delete().catch(() => { });
                 try { Database.deleteFile(fileId) } catch { };
 
-                log.error(`Failed to upload "${fileId}":`, error);
+                log.error(`Failed to upload "${fileId}":`, error.stack || error);
                 return status(500, "Failed uploading your file...");
             }
         } catch (error) {
-            log.error(`POST /upload failed:`, error);
+            log.error(`POST /upload failed:`, error.stack || error);
             return status(500, "An unknown error occured; please try again later.");
         }
     })
@@ -129,12 +134,12 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
     );
 
 process.on("unhandledRejection", async (reason, promise) => {
-    log.error(reason);
+    log.error(reason.stack || reason);
     // process.exit(1);
 });
 
 process.on("uncaughtException", async (error) => {
-    log.error(error);
+    log.error(error.stack || error);
     // process.exit(1);
 });
 
@@ -148,7 +153,7 @@ setInterval(async () => {
             Database.deleteFile(file);
             successRate.success++;
         } catch (error) {
-            log.error(`Failed to cleanup expired file "${file}":`, error);
+            log.error(`Failed to cleanup expired file "${file}":`, error.stack || error);
             successRate.fail++;
         }
     }
@@ -170,6 +175,6 @@ setInterval(async () => {
             }
         }
     } catch (error) {
-        console.error("Failed to rotate logs:", error);
+        console.error("Failed to rotate logs:", error.stack || error);
     }
 }, 300_000);
