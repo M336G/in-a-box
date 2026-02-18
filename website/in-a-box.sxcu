@@ -1,0 +1,13 @@
+﻿{
+    "Version": "19.0.2",
+    "Name": "In a box!",
+    "DestinationType": "ImageUploader, FileUploader",
+    "RequestMethod": "POST",
+    "RequestURL": "https://inabox.moe/upload",
+    "Body": "MultipartFormData",
+    "Arguments": {
+        "expiration": "48"
+    },
+    "FileFormName": "file",
+    "URL": "{response}"
+}

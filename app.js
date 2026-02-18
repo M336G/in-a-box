@@ -34,6 +34,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
     .get("/site.webmanifest", file(join(__dirname, "website", "site.webmanifest")))
     .get("/web-app-manifest-192x192.png", file(join(__dirname, "website", "web-app-manifest-192x192.png")))
     .get("/web-app-manifest-512x512.png", file(join(__dirname, "website", "web-app-manifest-512x512.png")))
+    .get("/in-a-box.sxcu", file(join(__dirname, "website", "in-a-box.sxcu")))
 
     .use(cors())
 
