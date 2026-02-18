@@ -13,7 +13,7 @@ const myDropzone = new Dropzone("#my-dropzone", {
     createImageThumbnails: false,
 
     sending(file, xhr, formData) {
-        xhr.open("POST", "http://localhost:9832/upload");
+        xhr.open("POST", "https://inabox.moe/upload");
         formData.append("expiration", document.querySelector("input[name='expiration-files']:checked").value);
     },
 
