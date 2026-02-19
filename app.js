@@ -7,6 +7,7 @@ import { exists, mkdir, rename, stat } from "node:fs/promises";
 import { Database } from "./utils/db.js";
 import { log, getIpFromHeaders, generateRandomId, getFileType } from "./utils/functions.js";
 import { RegexCheck } from "./utils/security.js";
+import { fileTypeFromFile } from "file-type";
 
 /*
     INTIALIZATION
@@ -119,6 +120,7 @@ new Elysia({ serve: { maxRequestBodySize: MAX_FILE_SIZE } })
     .get("/web-app-manifest-192x192.png", file(join("website", "web-app-manifest-192x192.png")))
     .get("/web-app-manifest-512x512.png", file(join("website", "web-app-manifest-512x512.png")))
     .get("/files/in-a-box.sxcu", file(join("website", "files", "in-a-box.sxcu")))
+    .get("/files/preview.webp", file(join("website", "files", "preview.webp")))
 
     // Allow any origin with CORS
     .use(cors())
@@ -208,7 +210,7 @@ new Elysia({ serve: { maxRequestBodySize: MAX_FILE_SIZE } })
                 await Bun.write(tempPath, file);
 
                 // Get the file extension if possible, otherwise fallback to .txt
-                let { ext = null } = await getFileType(tempPath) || {};
+                let { ext = null } = await fileTypeFromFile(tempPath) || await getFileType(tempPath) || {};
                 if (!ext)
                     ext = "txt";
 

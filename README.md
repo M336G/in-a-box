@@ -46,3 +46,8 @@ Once you've got your instance running, you may use these endpoints (does not inc
 For `POST /upload`, make sure to supply these parameters in a **multipart form**:
 - `file` - The file to upload
 - `expiration` - After how many hours will the file be deleted (either `1`, `12`, `24` or `48`)
+
+## Credits
+- **[Bun](https://bun.com/)** - For making it much easier & faster to code/execute code
+- **[Elysia](https://elysiajs.com/)** - For the entire app's infrastructure
+- **[file-type](https://github.com/sindresorhus/file-type)** & **[detect-file-type](https://github.com/dimapaloskin/detect-file-type/)** - To know the file extension on upload
