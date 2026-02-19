@@ -120,7 +120,6 @@ new Elysia({ serve: { maxRequestBodySize: MAX_FILE_SIZE } })
     .get("/web-app-manifest-192x192.png", file(join("website", "web-app-manifest-192x192.png")))
     .get("/web-app-manifest-512x512.png", file(join("website", "web-app-manifest-512x512.png")))
     .get("/files/in-a-box.sxcu", file(join("website", "files", "in-a-box.sxcu")))
-    .get("/files/preview.webp", file(join("website", "files", "preview.webp")))
 
     // Allow any origin with CORS
     .use(cors())
