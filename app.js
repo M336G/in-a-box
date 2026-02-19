@@ -149,19 +149,23 @@ new Elysia({ serve: { maxRequestBodySize: MAX_FILE_SIZE } })
     .use(bearer())
 
     // Delete a file from the server (admin endpoint)
-    .delete("/:fileId", async ({ params: { fileId }, status }) => {
+    .delete("/:fileId", async ({ server, request, params: { fileId }, headers, status }) => {
         try {
             // If the file ID is invalid or if the file doesn't exist, return 404
             if (!RegexCheck.isValidId(fileId) || !Database.fileIdExists(fileId))
                 return status(404, "This file does not exist!");
+
+            // Get the client's IP (from headers first, otherwise fallback to what
+            // Elysia can retrieve directly)
+            const ip = getIpFromHeaders(headers) || server?.requestIP(request)?.address || "unknown";
 
             // Try deleting the file from the storage and then from the database
             try {
                 await Bun.file(join(STORAGE_DIRECTORY, fileId)).delete();
                 Database.deleteFile(fileId);
 
-                log.info(`Deleted ${fileId}!`);
-                return `Successfully deleted "${fileId}"!`;
+                log.info(`Deleted "${fileId}" (by ${ip})!`);
+                return `Successfully deleted ${fileId}!`;
             } catch (error) {
                 log.error(`Failed deleting "${fileId}":`, error);
                 return `Failed to delete ${fileId}...`;
