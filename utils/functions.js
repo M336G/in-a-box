@@ -3,47 +3,35 @@ import detect from "detect-file-type";
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const LOG_FILE_PATH = join("..", "logs.txt");
+const LOG_FILE_PATH = join(__dirname, "..", "logs.txt");
 
 export const log = {
     error: async (message, error) => {
         const logMessage = `[ERROR] ${message} ${error || ""}`.trim();
-        try {
-            await appendFile(LOG_FILE_PATH, `${logMessage}\n`, "utf8");
-            console.error(logMessage);
-        } catch (error) {
-            console.error("Failed to write error log:", error);
-        }
+
+        await appendFile(LOG_FILE_PATH, `${logMessage}\n`, "utf8");
+        console.error(logMessage);
     },
 
     warn: async (message, warn) => {
         const logMessage = `[WARN] ${message} ${warn || ""}`.trim();
-        try {
-            await appendFile(LOG_FILE_PATH, `${logMessage}\n`, 'utf8');
-            console.warn(logMessage);
-        } catch (error) {
-            console.error("Failed to write warn log:", error);
-        }
+
+        await appendFile(LOG_FILE_PATH, `${logMessage}\n`, 'utf8');
+        console.warn(logMessage);
     },
 
     info: async (message, info) => {
         const logMessage = `[INFO] ${message} ${info || ""}`.trim();
-        try {
-            await appendFile(LOG_FILE_PATH, `${logMessage}\n`, "utf8");
-            console.info(logMessage);
-        } catch (error) {
-            console.error("Failed to write info log:", error);
-        }
+
+        await appendFile(LOG_FILE_PATH, `${logMessage}\n`, "utf8");
+        console.info(logMessage);
     },
 
     debug: async (message, debug) => {
         const logMessage = `[DEBUG] ${message} ${debug || ""}`.trim();
-        try {
-            await appendFile(LOG_FILE_PATH, `${logMessage}\n`, "utf8");
-            console.info(logMessage);
-        } catch (error) {
-            console.error("Failed to write debug log:", error);
-        }
+        
+        await appendFile(LOG_FILE_PATH, `${logMessage}\n`, "utf8");
+        console.info(logMessage);
     }
 };
 
