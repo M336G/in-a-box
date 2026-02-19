@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { log } from "./functions.js";
 
 const migrationsPath = join(__dirname, "..", "data", "migrations");
 
@@ -48,19 +49,20 @@ function initializeDatabase() {
                     db.prepare("INSERT INTO migrations (date, timestamp) VALUES (?, ?)").run(migrationDate, Date.now());
                     completedMigrations += 1;
                 } catch (error) {
-                    console.warn(`Skipped migration ${file}: ${error.message}`);
+                    log.warn(`Skipped migration ${file}: ${error.message}`);
                 }
             }
         }
 
-        if (completedMigrations > 0) console.info(`Successfully ran ${completedMigrations} SQLite migrations`);
+        if (completedMigrations > 0)
+            log.info(`Successfully ran ${completedMigrations} SQLite migrations`);
 
         db.exec("PRAGMA journal_mode = WAL;");
-        console.info("Connected to SQLite");
+        log.info("Connected to SQLite");
 
         return db;
     } catch (error) {
-        console.error("Error initializing SQLite database:", error);
+        log.error("Error initializing SQLite database:", error.stack || error);
         process.exit(1);
     }
 }

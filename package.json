@@ -1,7 +1,7 @@
 {
   "name": "in-a-box",
   "description": "Send any file easily, temporarily, anonymously and for free! Up to 1 GB!",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "main": "app.js",
   "author": "M336",
   "scripts": {
@@ -9,6 +9,7 @@
     "dev": "bun --watch app.js"
   },
   "dependencies": {
+    "@elysiajs/bearer": "^1.4.3",
     "@elysiajs/cors": "^1.4.1",
     "detect-file-type": "^0.2.8",
     "elysia": "^1.4.25"
