@@ -23,8 +23,9 @@ if (!existsSync(TEMP_DIRECTORY))
 
 new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload limit
     .get("/", file(join(__dirname, "website", "index.html")))
-    .get("/style.css", file(join(__dirname, "website", "style.css")))
-    .get("/main.js", file(join(__dirname, "website", "main.js")))
+    .get("/css/main.css", file(join(__dirname, "website", "css", "main.css")))
+    .get("/js/main.js", file(join(__dirname, "website", "js", "main.js")))
+    .get("/js/dropzone.min.js", file(join(__dirname, "website", "js", "dropzone.min.js")))
     .get("/robots.txt", file(join(__dirname, "website", "robots.txt")))
     .get("/sitemap.xml", file(join(__dirname, "website", "sitemap.xml")))
     .get("/apple-touch-icon.png", file(join(__dirname, "website", "apple-touch-icon.png")))
@@ -34,7 +35,7 @@ new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload
     .get("/site.webmanifest", file(join(__dirname, "website", "site.webmanifest")))
     .get("/web-app-manifest-192x192.png", file(join(__dirname, "website", "web-app-manifest-192x192.png")))
     .get("/web-app-manifest-512x512.png", file(join(__dirname, "website", "web-app-manifest-512x512.png")))
-    .get("/in-a-box.sxcu", file(join(__dirname, "website", "in-a-box.sxcu")))
+    .get("/files/in-a-box.sxcu", file(join(__dirname, "website", "files", "in-a-box.sxcu")))
 
     .use(cors())
 

@@ -5,3 +5,5 @@ node_modules
 storage
 data/database.*
 logs.txt
+server.exe
+server

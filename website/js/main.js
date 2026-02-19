@@ -2,7 +2,7 @@ Dropzone.autoDiscover = false;
 
 const resultsContainer = document.getElementById("results");
 
-const myDropzone = new Dropzone("#my-dropzone", {
+const myDropzone = new Dropzone("#files-dropzone", {
     url: "/",
     paramName: "file",
     maxFilesize: 1024,
