@@ -166,11 +166,11 @@ setInterval(async () => {
 
 setInterval(async () => {
     try {
-        if (await Bun.file(LOG_FILE_PATH).exists()) {
-            const stats = await stat(LOG_FILE_PATH);
+        if (await Bun.file("logs.txt").exists()) {
+            const stats = await stat("logs.txt");
             if (Date.now() - stats.mtimeMs > (3 * 31 * 24 * 60 * 60 * 1000)) {
                 // Rotate logs every 3 months
-                await rename(LOG_FILE_PATH, "logs.old.txt");
+                await rename("logs.txt", "logs.old.txt");
                 console.info("Logs rotated!");
             }
         }
