@@ -22,20 +22,20 @@ if (!existsSync(TEMP_DIRECTORY))
     mkdirSync(TEMP_DIRECTORY);
 
 new Elysia({ serve: { maxRequestBodySize: 1024 * 1024 * 1024 } }) // 1 GB upload limit
-    .get("/", file(join(__dirname, "website", "index.html")))
-    .get("/css/main.css", file(join(__dirname, "website", "css", "main.css")))
-    .get("/js/main.js", file(join(__dirname, "website", "js", "main.js")))
-    .get("/js/dropzone.min.js", file(join(__dirname, "website", "js", "dropzone.min.js")))
-    .get("/robots.txt", file(join(__dirname, "website", "robots.txt")))
-    .get("/sitemap.xml", file(join(__dirname, "website", "sitemap.xml")))
-    .get("/apple-touch-icon.png", file(join(__dirname, "website", "apple-touch-icon.png")))
-    .get("/favicon-96x96.png", file(join(__dirname, "website", "favicon-96x96.png")))
-    .get("/favicon.ico", file(join(__dirname, "website", "favicon.ico")))
-    .get("/favicon.svg", file(join(__dirname, "website", "favicon.svg")))
-    .get("/site.webmanifest", file(join(__dirname, "website", "site.webmanifest")))
-    .get("/web-app-manifest-192x192.png", file(join(__dirname, "website", "web-app-manifest-192x192.png")))
-    .get("/web-app-manifest-512x512.png", file(join(__dirname, "website", "web-app-manifest-512x512.png")))
-    .get("/files/in-a-box.sxcu", file(join(__dirname, "website", "files", "in-a-box.sxcu")))
+    .get("/", file(join("website", "index.html")))
+    .get("/css/main.css", file(join("website", "css", "main.css")))
+    .get("/js/main.js", file(join("website", "js", "main.js")))
+    .get("/js/dropzone.min.js", file(join("website", "js", "dropzone.min.js")))
+    .get("/robots.txt", file(join("website", "robots.txt")))
+    .get("/sitemap.xml", file(join("website", "sitemap.xml")))
+    .get("/apple-touch-icon.png", file(join("website", "apple-touch-icon.png")))
+    .get("/favicon-96x96.png", file(join("website", "favicon-96x96.png")))
+    .get("/favicon.ico", file(join("website", "favicon.ico")))
+    .get("/favicon.svg", file(join("website", "favicon.svg")))
+    .get("/site.webmanifest", file(join("website", "site.webmanifest")))
+    .get("/web-app-manifest-192x192.png", file(join("website", "web-app-manifest-192x192.png")))
+    .get("/web-app-manifest-512x512.png", file(join("website", "web-app-manifest-512x512.png")))
+    .get("/files/in-a-box.sxcu", file(join("website", "files", "in-a-box.sxcu")))
 
     .use(cors())
 
@@ -164,15 +164,13 @@ setInterval(async () => {
         log.info(`Cleaned up ${successRate.success}/${files.length} expired files (${successRate.fail} fail(s))`);
 }, 60_000);
 
-const LOG_FILE_PATH = join(__dirname, "logs.txt");
-
 setInterval(async () => {
     try {
         if (await Bun.file(LOG_FILE_PATH).exists()) {
             const stats = await stat(LOG_FILE_PATH);
             if (Date.now() - stats.mtimeMs > (3 * 31 * 24 * 60 * 60 * 1000)) {
                 // Rotate logs every 3 months
-                await rename(LOG_FILE_PATH, join(__dirname, "logs.old.txt"));
+                await rename(LOG_FILE_PATH, "logs.old.txt");
                 console.info("Logs rotated!");
             }
         }

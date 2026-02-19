@@ -3,7 +3,7 @@ import detect from "detect-file-type";
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const LOG_FILE_PATH = join(__dirname, "..", "logs.txt");
+const LOG_FILE_PATH = join("..", "logs.txt");
 
 export const log = {
     error: async (message, error) => {

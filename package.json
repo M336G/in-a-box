@@ -5,8 +5,8 @@
   "main": "app.js",
   "author": "M336",
   "scripts": {
-    "start": "bun build --compile --minify --outfile server app.js && chmod +x ./server && NODE_ENV=production ./server",
-    "dev": "bun --watch app.js --smol --max-executable-size=192 --max-old-space-size=256 --max-semi-space-size=2"
+    "start": "bun build --target bun --minify-whitespace --minify-syntax --outfile build.js app.js && NODE_ENV=production bun build.js --smol --max-executable-size=192 --max-old-space-size=256 --max-semi-space-size=2",
+    "dev": "bun --watch app.js"
   },
   "dependencies": {
     "@elysiajs/cors": "^1.4.1",
