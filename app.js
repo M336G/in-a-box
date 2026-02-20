@@ -70,7 +70,7 @@ const TEMP_DIRECTORY = join(STORAGE_DIRECTORY, "temp");
     // If MAX_FILE_SIZE is not supplied default to 1 GB
     } else {
         log.warn("No MAX_FILE_SIZE supplied; defaulting to 1 GB");
-        PORT = 9832;
+        MAX_FILE_SIZE = 1 * 1024 * 1024;
     }
 
     // Make sure STORAGE_DIRECTORY is supplied
