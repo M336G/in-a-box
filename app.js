@@ -65,12 +65,12 @@ const TEMP_DIRECTORY = join(STORAGE_DIRECTORY, "temp");
             process.exit(1);
         }
 
-        MAX_FILE_SIZE = MAX_FILE_SIZE * 1024 * 1024;
+        MAX_FILE_SIZE = MAX_FILE_SIZE * 1024 * 1024 * 1024;
         log.info(`MAX_FILE_SIZE set to ${MAX_FILE_SIZE} GB`);
     // If MAX_FILE_SIZE is not supplied default to 1 GB
     } else {
         log.warn("No MAX_FILE_SIZE supplied; defaulting to 1 GB");
-        MAX_FILE_SIZE = 1 * 1024 * 1024;
+        MAX_FILE_SIZE = 1 * 1024 * 1024 * 1024;
     }
 
     // Make sure STORAGE_DIRECTORY is supplied
