@@ -136,8 +136,8 @@ new Elysia({ serve: { maxRequestBodySize: MAX_FILE_SIZE } })
 
             // Set some specific  (the "attachment" property is to avoid
             // people using In a box! as a HTTP server for .html files)
-            set.["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(name || fileId)}`;
-            set.["Cache-Control"] = `public, max-age=${Math.floor((expiresOn - Date.now()) / 1000)}`;
+            set.headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(name || fileId)}`;
+            set.headers["Cache-Control"] = `public, max-age=${Math.floor((expiresOn - Date.now()) / 1000)}`;
 
             return file(join(STORAGE_DIRECTORY, fileId));
         } catch (error) {
