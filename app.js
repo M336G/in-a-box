@@ -134,9 +134,9 @@ new Elysia({ serve: { maxRequestBodySize: MAX_FILE_SIZE } })
             // Get the file's name & expiration
             const { name, expiresOn } = Database.getFileInfo(fileId);
 
-            // Set some specific headers (the "attachment" property is to avoid
+            // Set some specific  (the "attachment" property is to avoid
             // people using In a box! as a HTTP server for .html files)
-            set.headers["Content-Disposition"] = `attachment; filename="${name || fileId}"`;
+            set.headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(name || fileId)}`;
             set.headers["Cache-Control"] = `public, max-age=${Math.floor((expiresOn - Date.now()) / 1000)}`;
 
             return file(join(STORAGE_DIRECTORY, fileId));
